@@ -1539,13 +1539,14 @@ class RaceView(
         if (frames.isNotEmpty() && stand != null) {
             val bmp = if (gallopT > 0f) frames[((t * 9).toInt()) and 3] else stand
             val bh = hw * bmp.height / bmp.width
+            if (ride) {
+                // el Vicho montado (se dibuja antes para que el cuerpo del caballo tape sus piernas)
+                val bob = if (gallopT > 0f) sin(t * 18f) * h * 0.008f else 0f
+                val kh = kidH * 0.85f
+                People.side(c, true, hx - hw * 0.02f, ground - bh * 0.6f + kh * 0.46f + bob, kh, 0f, false, armsUp = gallopT > 0.6f)
+            }
             dstF.set(hx - hw * 0.5f, ground - bh, hx + hw * 0.5f, ground)
             c.drawBitmap(bmp, null, dstF, bmpPaint)
-            if (ride) {
-                // el Vicho montado
-                val bob = if (gallopT > 0f) sin(t * 18f) * h * 0.008f else 0f
-                People.side(c, true, hx - hw * 0.03f, ground - bh * 0.5f + bob, kidH * 0.85f, 0f, false, armsUp = gallopT > 0.6f)
-            }
         }
         if (!ride) {
             if (t < 3.0f) People.side(c, true, kidX, ground, kidH, t * 14f, true)
@@ -1605,12 +1606,12 @@ class RaceView(
         val hw = a.sideW * (h / a.screenH) * 1.25f
         a.storyStand?.let {
             val bh = hw * it.height / it.width
+            if (t <= 1.2f) {
+                val kh = kidH * 0.85f
+                People.side(c, true, horseX - hw * 0.02f, ground - bh * 0.6f + kh * 0.46f, kh, 0f, false)
+            }
             dstF.set(horseX - hw * 0.5f, ground - bh, horseX + hw * 0.5f, ground)
             c.drawBitmap(it, null, dstF, bmpPaint)
-            val lift = min(1f, max(0f, (t - 1.2f) / 0.8f))
-            if (lift <= 0f) {
-                People.side(c, true, horseX - hw * 0.03f, ground - bh * 0.5f, kidH * 0.85f, 0f, false)
-            }
         }
         val dadX = min(w * 0.38f, w * 0.05f + t * w * 0.35f)
         val arrived = t > 1.0f
