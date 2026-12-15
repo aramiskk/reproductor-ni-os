@@ -107,7 +107,7 @@ class RaceView(
 
     private fun segAt(i: Int): Seg {
         if (runnerMode) {
-            while (segs.size <= i) genRunnerSeg(segs.size)
+            while (segs.size <= max(i, 0)) genRunnerSeg(segs.size)
         }
         return segs[i.coerceIn(0, segs.size - 1)]
     }
