@@ -91,7 +91,7 @@ class WhoActivity : AppCompatActivity() {
             lateinit var b: TextView
             b = Ui.button(this, person.name, colors[i % colors.size], Ui.TEXT_DARK, 24f) { answer(person, b) }
             options.addView(b, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = Ui.dp(this, 10)
+                topMargin = Ui.dp(this@WhoActivity, 10)
             })
         }
         val photo = p.photos.random()
