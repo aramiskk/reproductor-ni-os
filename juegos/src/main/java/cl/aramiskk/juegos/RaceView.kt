@@ -1505,26 +1505,6 @@ class RaceView(
     }
 
 
-    private fun drawTrophy(c: Canvas, cx: Float, bottom: Float, size: Float) {
-        if (size < 2f) return
-        val gold = Color.rgb(250, 196, 40)
-        val dark = Color.rgb(200, 140, 20)
-        hp.color = dark
-        c.drawRect(cx - size * 0.3f, bottom - size * 0.12f, cx + size * 0.3f, bottom, hp)
-        hp.color = gold
-        c.drawRect(cx - size * 0.08f, bottom - size * 0.4f, cx + size * 0.08f, bottom - size * 0.12f, hp)
-        c.drawArc(RectF(cx - size * 0.35f, bottom - size, cx + size * 0.35f, bottom - size * 0.3f), 0f, 180f, true, hp)
-        c.drawRect(cx - size * 0.35f, bottom - size, cx + size * 0.35f, bottom - size * 0.65f, hp)
-        ls.isAntiAlias = true
-        ls.color = gold
-        ls.strokeWidth = size * 0.06f
-        c.drawArc(RectF(cx - size * 0.52f, bottom - size * 0.95f, cx - size * 0.22f, bottom - size * 0.6f), 90f, 180f, false, ls)
-        c.drawArc(RectF(cx + size * 0.22f, bottom - size * 0.95f, cx + size * 0.52f, bottom - size * 0.6f), -90f, 180f, false, ls)
-        ls.isAntiAlias = false
-        hp.color = Color.WHITE
-        c.drawPath(HorseArt.star(cx, bottom - size * 0.72f, size * 0.12f), hp)
-    }
-
     fun release() {
         stopGallop()
     }
