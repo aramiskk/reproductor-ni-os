@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Juegos" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">#FF3B2A7A</item>
+        <item name="colorPrimaryDark">#FF22184D</item>
+        <item name="colorAccent">#FFFFC93C</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:textColorPrimary">#FFFFFFFF</item>
+    </style>
+</resources>

@@ -24,18 +24,36 @@ jobs:
           gradle-version: '8.7'
 
       - name: Compilar
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease :juegos:assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Mostrar errores
+        if: failure()
+        run: |
+          grep -E "^e: |error:|What went wrong|Caused by|> " build.log | grep -v "^> Task" | head -60 > errs.txt || true
+          split -l 8 errs.txt part_ || true
+          for f in part_*; do
+            msg=$(sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' "$f")
+            echo "::error::$msg"
+          done
 
       - name: Renombrar APK
-        run: cp app/build/outputs/apk/release/app-release.apk MiCine.apk
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk MiCine.apk
+          cp juegos/build/outputs/apk/release/juegos-release.apk JuegosFamilia.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: MiCine-apk
-          path: MiCine.apk
+          name: apks
+          path: |
+            MiCine.apk
+            JuegosFamilia.apk
 
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Mi Cine v1.0.${{ github.run_number }}
-          files: MiCine.apk
+          name: Versión ${{ github.run_number }}
+          files: |
+            MiCine.apk
+            JuegosFamilia.apk

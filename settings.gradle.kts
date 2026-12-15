@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "MiCine"
-include(":app")
+include(":app", ":juegos")
