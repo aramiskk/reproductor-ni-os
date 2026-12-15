@@ -38,7 +38,7 @@ class MainActivity : AppCompatActivity() {
 
         val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
         row.addView(card("🏇", "Carrera de\ncaballos", Color.rgb(239, 98, 68)) {
-            startActivity(Intent(c, RaceSetupActivity::class.java))
+            startActivity(Intent(c, ModeActivity::class.java))
         })
         row.addView(card("🔍", "¿Quién es?", Color.rgb(59, 130, 246)) {
             startActivity(Intent(c, WhoActivity::class.java))

@@ -132,8 +132,8 @@ object HorseArt {
 
     // ---------------- De espaldas (durante la carrera) ----------------
 
-    /** frame 0..3. Tamaño: w x 1.25w */
-    fun rear(cfg: HorseCfg, frame: Int, w: Int): Bitmap {
+    /** frame 0..3. whip: 0 sin fusta, 1 brazo arriba, 2 brazo abajo. Tamaño: w x 1.25w */
+    fun rear(cfg: HorseCfg, frame: Int, w: Int, whip: Int = 0): Bitmap {
         val bmp = Bitmap.createBitmap(w, (w * 1.25f).toInt(), Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.scale(w / 200f, w / 200f)
@@ -143,55 +143,65 @@ object HorseArt {
         val dark = shade(coat, 0.72f)
         val hoof = Color.rgb(40, 32, 28)
 
-        oval(c, 100f, 243f, 62f, 7f, Color.argb(70, 0, 0, 0))
+        oval(c, 100f, 243f, 46f, 6f, Color.argb(70, 0, 0, 0))
         // patas delanteras (más lejos)
         val lf = (max(0.0, sin(a + PI)) * 16).toFloat()
         val rf = (max(0.0, sin(a)) * 16).toFloat()
-        c.drawRoundRect(RectF(76f, 150f, 89f, 226f - lf), 6f, 6f, fill(shade(coat, 0.6f)))
-        c.drawRoundRect(RectF(111f, 150f, 124f, 226f - rf), 6f, 6f, fill(shade(coat, 0.6f)))
-        c.drawRoundRect(RectF(74f, 220f - lf, 91f, 230f - lf), 3f, 3f, fill(hoof))
-        c.drawRoundRect(RectF(109f, 220f - rf, 126f, 230f - rf), 3f, 3f, fill(hoof))
+        c.drawRoundRect(RectF(84f, 150f, 93f, 226f - lf), 5f, 5f, fill(shade(coat, 0.6f)))
+        c.drawRoundRect(RectF(107f, 150f, 116f, 226f - rf), 5f, 5f, fill(shade(coat, 0.6f)))
+        c.drawRoundRect(RectF(82f, 220f - lf, 95f, 229f - lf), 3f, 3f, fill(hoof))
+        c.drawRoundRect(RectF(105f, 220f - rf, 118f, 229f - rf), 3f, 3f, fill(hoof))
         // patas traseras
         val lh = (max(0.0, sin(a)) * 22).toFloat()
         val rh = (max(0.0, sin(a + PI)) * 22).toFloat()
-        c.drawRoundRect(RectF(55f, 160f, 78f, 236f - lh), 9f, 9f, fill(dark))
-        c.drawRoundRect(RectF(122f, 160f, 145f, 236f - rh), 9f, 9f, fill(dark))
-        c.drawRoundRect(RectF(53f, 229f - lh, 80f, 240f - lh), 4f, 4f, fill(hoof))
-        c.drawRoundRect(RectF(120f, 229f - rh, 147f, 240f - rh), 4f, 4f, fill(hoof))
+        c.drawRoundRect(RectF(67f, 158f, 82f, 236f - lh), 7f, 7f, fill(dark))
+        c.drawRoundRect(RectF(118f, 158f, 133f, 236f - rh), 7f, 7f, fill(dark))
+        c.drawRoundRect(RectF(65f, 229f - lh, 84f, 239f - lh), 4f, 4f, fill(hoof))
+        c.drawRoundRect(RectF(116f, 229f - rh, 135f, 239f - rh), 4f, 4f, fill(hoof))
         // lomo que se aleja
-        oval(c, 100f, 104f + bob, 46f, 26f, shade(coat, 0.88f))
+        oval(c, 100f, 104f + bob, 32f, 22f, shade(coat, 0.88f))
         // anca
-        oval(c, 100f, 150f + bob, 63f, 52f, coat)
-        oval(c, 100f, 133f + bob, 40f, 22f, lighten(coat, 0.18f))
-        c.drawLine(100f, 128f + bob, 100f, 196f + bob, stroke(shade(coat, 0.6f), 2.5f))
+        oval(c, 100f, 150f + bob, 46f, 50f, coat)
+        oval(c, 100f, 133f + bob, 27f, 19f, lighten(coat, 0.18f))
+        c.drawLine(100f, 130f + bob, 100f, 194f + bob, stroke(shade(coat, 0.6f), 2.2f))
         // cola
-        val sway = (sin(a) * 14).toFloat()
+        val sway = (sin(a) * 12).toFloat()
         val tail = Path().apply {
             moveTo(100f, 112f + bob)
             quadTo(100f + sway * 0.3f, 150f, 100f + sway, 205f)
         }
-        c.drawPath(tail, stroke(cfg.mane, 20f))
-        c.drawPath(tail, stroke(shade(cfg.mane, 0.75f), 6f))
+        c.drawPath(tail, stroke(cfg.mane, 14f))
+        c.drawPath(tail, stroke(shade(cfg.mane, 0.75f), 4f))
         // mantilla con número a los lados
-        numberTag(c, cfg, 46f, 92f + bob, 70f, 124f + bob, 14f)
-        numberTag(c, cfg, 130f, 92f + bob, 154f, 124f + bob, 14f)
+        numberTag(c, cfg, 56f, 92f + bob, 73f, 122f + bob, 12f)
+        numberTag(c, cfg, 127f, 92f + bob, 144f, 122f + bob, 12f)
         // orejas del caballo
-        c.drawPath(Path().apply { moveTo(80f, 34f + bob); lineTo(74f, 10f + bob); lineTo(90f, 28f + bob); close() }, fill(dark))
-        c.drawPath(Path().apply { moveTo(120f, 34f + bob); lineTo(126f, 10f + bob); lineTo(110f, 28f + bob); close() }, fill(dark))
+        c.drawPath(Path().apply { moveTo(85f, 34f + bob); lineTo(80f, 12f + bob); lineTo(93f, 28f + bob); close() }, fill(dark))
+        c.drawPath(Path().apply { moveTo(115f, 34f + bob); lineTo(120f, 12f + bob); lineTo(107f, 28f + bob); close() }, fill(dark))
         // jinete: piernas y botas
-        oval(c, 68f, 98f + bob, 12f, 10f, Color.WHITE)
-        oval(c, 132f, 98f + bob, 12f, 10f, Color.WHITE)
-        oval(c, 63f, 114f + bob, 8f, 9f, Color.rgb(25, 25, 25))
-        oval(c, 137f, 114f + bob, 8f, 9f, Color.rgb(25, 25, 25))
+        oval(c, 73f, 98f + bob, 9f, 9f, Color.WHITE)
+        oval(c, 127f, 98f + bob, 9f, 9f, Color.WHITE)
+        oval(c, 70f, 113f + bob, 7f, 8f, Color.rgb(25, 25, 25))
+        oval(c, 130f, 113f + bob, 7f, 8f, Color.rgb(25, 25, 25))
         // mangas y torso
-        silks(c, roundPath(56f, 50f + bob, 78f, 78f + bob, 10f), cfg)
-        silks(c, roundPath(122f, 50f + bob, 144f, 78f + bob, 10f), cfg)
-        silks(c, roundPath(70f, 50f + bob, 130f, 100f + bob, 22f), cfg)
+        silks(c, roundPath(62f, 50f + bob, 80f, 76f + bob, 9f), cfg)
+        if (whip == 0) silks(c, roundPath(120f, 50f + bob, 138f, 76f + bob, 9f), cfg)
+        silks(c, roundPath(76f, 50f + bob, 124f, 98f + bob, 20f), cfg)
+        if (whip != 0) {
+            val hx = if (whip == 1) 147f else 151f
+            val hy = if (whip == 1) 26f else 90f
+            c.drawLine(128f, 58f + bob, hx, hy + bob, stroke(cfg.silks1, 12f))
+            c.drawLine(128f, 58f + bob, hx, hy + bob, stroke(OUTLINE, 1.2f))
+            val ex = if (whip == 1) 174f else 178f
+            val ey = if (whip == 1) 2f else 120f
+            c.drawLine(hx, hy + bob, ex, ey + bob, stroke(Color.rgb(70, 45, 25), 3f))
+            c.drawCircle(hx, hy + bob, 5.5f, fill(Color.WHITE))
+        }
         // casco
-        c.drawCircle(100f, 40f + bob, 20f, fill(cfg.cap))
-        c.drawRect(80f, 44f + bob, 120f, 50f + bob, fill(shade(cfg.cap, 0.7f)))
-        c.drawCircle(100f, 40f + bob, 20f, stroke(OUTLINE, 1.5f))
-        c.drawCircle(100f, 21f + bob, 5f, fill(cfg.silks2))
+        c.drawCircle(100f, 40f + bob, 18f, fill(cfg.cap))
+        c.drawRect(82f, 44f + bob, 118f, 50f + bob, fill(shade(cfg.cap, 0.7f)))
+        c.drawCircle(100f, 40f + bob, 18f, stroke(OUTLINE, 1.5f))
+        c.drawCircle(100f, 23f + bob, 4.5f, fill(cfg.silks2))
         return bmp
     }
 
@@ -237,10 +247,13 @@ object HorseArt {
 
     private fun isLight(c: Int) = Color.red(c) + Color.green(c) + Color.blue(c) > 560
 
-    // ---------------- De lado (premiación) ----------------
+    // ---------------- De lado (llegada, duelo y premiación) ----------------
 
-    /** Caballo de lado mirando a la derecha. frame 0..3 (al paso). Tamaño: w x 0.85w */
-    fun side(cfg: HorseCfg, frame: Int, w: Int, armUp: Boolean): Bitmap {
+    /**
+     * Caballo de lado mirando a la derecha. frame 0..3.
+     * gallop: patas estiradas y jinete agachado; si no, al paso. Tamaño: w x 0.85w
+     */
+    fun side(cfg: HorseCfg, frame: Int, w: Int, armUp: Boolean, gallop: Boolean = false, whip: Boolean = false): Bitmap {
         val bmp = Bitmap.createBitmap(w, (w * 0.85f).toInt(), Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.scale(w / 300f, w / 300f)
@@ -248,65 +261,98 @@ object HorseArt {
         val far = shade(coat, 0.62f)
         val a = frame * PI / 2
         val hoof = Color.rgb(40, 32, 28)
-        oval(c, 150f, 240f, 110f, 8f, Color.argb(70, 0, 0, 0))
+        oval(c, 150f, 240f, 100f, 7f, Color.argb(70, 0, 0, 0))
+        val bob = if (gallop) (sin(2 * a) * 5).toFloat() else 0f
+        val amp = if (gallop) 0.75 else 0.32
 
-        fun leg(hx: Float, phase: Double, color: Int) {
-            val ang = (sin(a + phase) * 0.32).toFloat()
-            val kx = hx + sin(ang.toDouble()).toFloat() * 42f
-            val ky = 150f + cos(ang.toDouble()).toFloat() * 42f
-            val fx = kx + sin((ang * 0.4f).toDouble()).toFloat() * 44f
-            val fy = 234f
-            c.drawLine(hx, 140f, kx, ky, stroke(color, 15f))
-            c.drawLine(kx, ky, fx, fy - 4f, stroke(color, 11f))
-            c.drawRoundRect(RectF(fx - 8f, fy - 8f, fx + 9f, fy + 2f), 3f, 3f, fill(hoof))
+        fun leg(hx: Float, phase: Double, color: Int, front: Boolean) {
+            val ang = (sin(a + phase) * amp).toFloat()
+            val len1 = 40f
+            val kx = hx + sin(ang.toDouble()).toFloat() * len1
+            val ky = 140f + bob + cos(ang.toDouble()).toFloat() * len1
+            val bend = if (front) ang * 0.2f else ang * 0.9f
+            val fx = kx + sin(bend.toDouble()).toFloat() * 46f
+            val fy = minOf(236f, ky + cos(bend.toDouble()).toFloat() * 46f)
+            c.drawLine(hx, 132f + bob, kx, ky, stroke(color, 13f))
+            c.drawLine(kx, ky, fx, fy - 4f, stroke(color, 9f))
+            c.drawRoundRect(RectF(fx - 7f, fy - 8f, fx + 8f, fy + 1f), 3f, 3f, fill(hoof))
         }
-        leg(92f, PI, far)
-        leg(204f, 0.0, far)
-        // cola
-        val tail = Path().apply { moveTo(66f, 110f); quadTo(40f, 140f, 50f, 196f) }
-        c.drawPath(tail, stroke(cfg.mane, 16f))
-        // cuerpo
-        oval(c, 150f, 128f, 78f, 38f, coat)
-        oval(c, 92f, 124f, 38f, 36f, coat)
-        oval(c, 206f, 126f, 32f, 34f, coat)
-        // cuello y cabeza
-        c.drawLine(206f, 112f, 246f, 62f, stroke(coat, 36f))
+        leg(96f, if (gallop) 0.0 else PI, far, false)
+        leg(202f, if (gallop) PI else 0.0, far, true)
         c.save()
-        c.rotate(35f, 262f, 72f)
-        oval(c, 262f, 72f, 32f, 15f, coat)
-        oval(c, 288f, 72f, 9f, 11f, shade(coat, 0.8f))
+        c.translate(0f, bob)
+        // cola
+        val tail = Path().apply {
+            moveTo(68f, 108f)
+            if (gallop) quadTo(36f, 118f, 26f, 150f) else quadTo(42f, 140f, 52f, 196f)
+        }
+        c.drawPath(tail, stroke(cfg.mane, 13f))
+        // cuerpo (delgado)
+        oval(c, 150f, 126f, 74f, 30f, coat)
+        oval(c, 94f, 122f, 32f, 30f, coat)
+        oval(c, 204f, 124f, 27f, 29f, coat)
+        // cuello y cabeza
+        val hx = if (gallop) 252f else 246f
+        val hy = if (gallop) 74f else 62f
+        c.drawLine(206f, 110f, hx, hy, stroke(coat, 34f))
+        c.save()
+        c.rotate(if (gallop) 48f else 35f, hx + 16f, hy + 10f)
+        oval(c, hx + 16f, hy + 10f, 30f, 13f, coat)
+        oval(c, hx + 40f, hy + 10f, 8f, 10f, shade(coat, 0.8f))
         c.restore()
-        c.drawPath(Path().apply { moveTo(240f, 44f); lineTo(246f, 22f); lineTo(252f, 44f); close() }, fill(shade(coat, 0.75f)))
-        c.drawCircle(256f, 60f, 3.5f, fill(Color.rgb(25, 20, 20)))
-        c.drawLine(204f, 98f, 238f, 46f, stroke(cfg.mane, 9f))
-        // cabezada y riendas
-        c.drawLine(248f, 54f, 270f, 92f, stroke(Color.rgb(50, 35, 25), 2.5f))
+        c.drawPath(Path().apply { moveTo(hx - 6f, hy - 16f); lineTo(hx, hy - 36f); lineTo(hx + 6f, hy - 16f); close() }, fill(shade(coat, 0.75f)))
+        c.drawCircle(hx + 10f, hy - 2f, 3.2f, fill(Color.rgb(25, 20, 20)))
+        c.drawLine(204f, 96f, hx - 8f, hy - 14f, stroke(cfg.mane, 8f))
+        c.restore()
         // patas cercanas
-        leg(96f, 0.0, coat)
-        leg(200f, PI, coat)
+        leg(100f, if (gallop) 0.35 else 0.0, coat, false)
+        leg(198f, if (gallop) PI + 0.35 else PI, coat, true)
+        c.save()
+        c.translate(0f, bob)
         // mantilla y montura
-        c.drawRoundRect(RectF(116f, 98f, 172f, 144f), 6f, 6f, fill(numberBg(cfg.number)))
-        c.drawRoundRect(RectF(116f, 98f, 172f, 144f), 6f, 6f, stroke(OUTLINE, 1.5f))
+        c.drawRoundRect(RectF(118f, 98f, 172f, 140f), 6f, 6f, fill(numberBg(cfg.number)))
+        c.drawRoundRect(RectF(118f, 98f, 172f, 140f), 6f, 6f, stroke(OUTLINE, 1.5f))
         val tp = fill(numberFg(cfg.number))
         tp.textSize = 24f; tp.typeface = Typeface.DEFAULT_BOLD; tp.textAlign = Paint.Align.CENTER
-        c.drawText(cfg.number.toString(), 144f, 130f, tp)
+        c.drawText(cfg.number.toString(), 145f, 128f, tp)
         c.drawRoundRect(RectF(124f, 92f, 166f, 102f), 4f, 4f, fill(Color.rgb(45, 30, 22)))
         // jinete
-        c.drawLine(146f, 92f, 166f, 112f, stroke(Color.WHITE, 13f))
-        c.drawLine(166f, 112f, 160f, 136f, stroke(Color.rgb(25, 25, 25), 10f))
-        silks(c, roundPath(128f, 44f, 160f, 96f, 12f), cfg)
-        if (armUp) {
-            c.drawLine(152f, 54f, 170f, 18f, stroke(cfg.silks1, 9f))
-            c.drawCircle(171f, 14f, 6f, fill(Color.WHITE))
+        if (gallop) {
+            c.drawLine(146f, 92f, 172f, 100f, stroke(Color.WHITE, 12f))
+            c.drawLine(172f, 100f, 164f, 120f, stroke(Color.rgb(25, 25, 25), 9f))
+            c.save()
+            c.rotate(58f, 144f, 94f)
+            silks(c, roundPath(130f, 50f, 158f, 98f, 12f), cfg)
+            c.drawCircle(146f, 38f, 9f, fill(SKIN))
+            c.drawCircle(143f, 32f, 14f, fill(cfg.cap))
+            c.drawRect(129f, 32f, 157f, 36f, fill(shade(cfg.cap, 0.7f)))
+            c.restore()
+            if (whip) {
+                c.drawLine(170f, 74f, 150f, 50f, stroke(cfg.silks1, 8f))
+                c.drawLine(150f, 50f, 112f, 66f, stroke(Color.rgb(70, 45, 25), 3f))
+                c.drawCircle(150f, 50f, 5f, fill(Color.WHITE))
+            } else {
+                c.drawLine(176f, 80f, 222f, 92f, stroke(cfg.silks1, 8f))
+                c.drawCircle(224f, 92f, 5f, fill(Color.WHITE))
+                c.drawLine(226f, 92f, hx + 20f, hy + 18f, stroke(Color.rgb(50, 35, 25), 1.8f))
+            }
         } else {
-            c.drawLine(152f, 56f, 186f, 86f, stroke(cfg.silks1, 9f))
-            c.drawCircle(188f, 88f, 5f, fill(Color.WHITE))
-            c.drawLine(190f, 88f, 268f, 88f, stroke(Color.rgb(50, 35, 25), 1.8f))
+            c.drawLine(146f, 92f, 166f, 112f, stroke(Color.WHITE, 12f))
+            c.drawLine(166f, 112f, 160f, 136f, stroke(Color.rgb(25, 25, 25), 9f))
+            silks(c, roundPath(130f, 46f, 158f, 96f, 12f), cfg)
+            if (armUp) {
+                c.drawLine(152f, 56f, 170f, 18f, stroke(cfg.silks1, 8f))
+                c.drawCircle(171f, 14f, 5.5f, fill(Color.WHITE))
+            } else {
+                c.drawLine(152f, 58f, 186f, 86f, stroke(cfg.silks1, 8f))
+                c.drawCircle(188f, 88f, 5f, fill(Color.WHITE))
+                c.drawLine(190f, 88f, hx + 20f, hy + 20f, stroke(Color.rgb(50, 35, 25), 1.8f))
+            }
+            c.drawCircle(150f, 36f, 9f, fill(SKIN))
+            c.drawCircle(146f, 29f, 14f, fill(cfg.cap))
+            c.drawRect(132f, 29f, 160f, 33f, fill(shade(cfg.cap, 0.7f)))
         }
-        c.drawCircle(150f, 34f, 10f, fill(SKIN))
-        c.drawCircle(146f, 27f, 15f, fill(cfg.cap))
-        c.drawRect(131f, 27f, 161f, 31f, fill(shade(cfg.cap, 0.7f)))
-        c.drawRect(152f, 31f, 166f, 34f, fill(shade(cfg.cap, 0.7f)))
+        c.restore()
         return bmp
     }
 }

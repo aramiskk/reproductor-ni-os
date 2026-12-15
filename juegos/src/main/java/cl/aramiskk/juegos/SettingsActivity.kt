@@ -58,7 +58,7 @@ class SettingsActivity : AppCompatActivity() {
         col.addView(Ui.label(c,
             "Carpeta de fotos: ${Family.photosDir.absolutePath}\n" +
                     (if (people.isEmpty()) "Todavía no hay fotos." else "Personas: " + people.joinToString(", ") { it.name }) +
-                    "\nFoto de la premiación (cuando gana el niño): ${Family.root.absolutePath}/Premiacion.jpg" +
+                    "\nFoto del final de la carrera: ${Family.root.absolutePath}/Premiacion.jpg" +
                     "\nLos dibujos se guardan en: ${Family.drawingsDir.absolutePath}",
             15f, Color.rgb(210, 205, 240)))
 

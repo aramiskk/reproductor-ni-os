@@ -231,4 +231,84 @@ object Scenery {
         c.drawCircle(w / 2f, w * 0.4f, w * 0.4f, fill(color))
         return bmp
     }
+
+    /** Valla de obstáculos que cruza toda la pista. */
+    fun hurdle(w: Int): Bitmap {
+        val h = (w * 0.12f).toInt().coerceAtLeast(10)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val post = w * 0.012f
+        c.drawRect(0f, h * 0.55f, w.toFloat(), h * 0.68f, fill(Color.WHITE))
+        c.drawRect(0f, h * 0.8f, w.toFloat(), h * 0.9f, fill(Color.WHITE))
+        var x = 0f
+        while (x < w) {
+            c.drawRect(x, h * 0.4f, x + post, h.toFloat(), fill(Color.rgb(230, 230, 230))); x += w / 10f
+        }
+        c.drawRoundRect(RectF(0f, 0f, w.toFloat(), h * 0.58f), h * 0.2f, h * 0.2f, fill(Color.rgb(46, 125, 50)))
+        val rnd = Random(4)
+        repeat(60) {
+            val bx = rnd.nextFloat() * w
+            c.drawLine(bx, h * 0.55f, bx + (rnd.nextFloat() - 0.5f) * h * 0.3f, h * 0.02f, stroke(Color.rgb(70, 160, 70), h * 0.05f))
+        }
+        return bmp
+    }
+
+    /** Fardo de paja (se salta). */
+    fun bale(w: Int): Bitmap {
+        val h = (w * 0.6f).toInt()
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawRoundRect(RectF(0f, h * 0.05f, w.toFloat(), h.toFloat()), h * 0.12f, h * 0.12f, fill(Color.rgb(226, 182, 80)))
+        val rnd = Random(2)
+        repeat(30) {
+            val x = rnd.nextFloat() * w
+            val y = h * 0.1f + rnd.nextFloat() * h * 0.8f
+            c.drawLine(x, y, x + w * 0.08f, y + (rnd.nextFloat() - 0.5f) * h * 0.1f, stroke(Color.rgb(190, 145, 55), w * 0.012f))
+        }
+        c.drawRect(w * 0.28f, h * 0.05f, w * 0.32f, h.toFloat(), fill(Color.rgb(150, 90, 40)))
+        c.drawRect(w * 0.68f, h * 0.05f, w * 0.72f, h.toFloat(), fill(Color.rgb(150, 90, 40)))
+        return bmp
+    }
+
+    /** Barrera alta (hay que esquivarla). */
+    fun barrier(w: Int): Bitmap {
+        val h = (w * 0.9f).toInt()
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawRect(w * 0.06f, h * 0.1f, w * 0.14f, h.toFloat(), fill(Color.rgb(90, 90, 95)))
+        c.drawRect(w * 0.86f, h * 0.1f, w * 0.94f, h.toFloat(), fill(Color.rgb(90, 90, 95)))
+        for (k in 0..2) {
+            val top = h * (0.12f + k * 0.26f)
+            val board = RectF(0f, top, w.toFloat(), top + h * 0.17f)
+            c.save()
+            c.clipRect(board)
+            c.drawRect(board, fill(Color.WHITE))
+            var x = -w.toFloat()
+            while (x < w) {
+                val path = Path().apply {
+                    moveTo(x, board.bottom); lineTo(x + w * 0.12f, board.bottom); lineTo(x + w * 0.24f, board.top); lineTo(x + w * 0.12f, board.top); close()
+                }
+                c.drawPath(path, fill(Color.rgb(220, 38, 38))); x += w * 0.24f
+            }
+            c.restore()
+        }
+        return bmp
+    }
+
+    /** Herradura dorada (se junta). */
+    fun horseshoe(w: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(w, w, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val s = w / 100f
+        c.scale(s, s)
+        c.drawArc(RectF(14f, 10f, 86f, 82f), 150f, 240f, false, stroke(Color.rgb(200, 140, 20), 20f))
+        c.drawArc(RectF(14f, 10f, 86f, 82f), 150f, 240f, false, stroke(Color.rgb(252, 211, 77), 13f))
+        c.drawLine(20f, 70f, 16f, 90f, stroke(Color.rgb(252, 211, 77), 13f))
+        c.drawLine(80f, 70f, 84f, 90f, stroke(Color.rgb(252, 211, 77), 13f))
+        for (a in listOf(170f, 210f, 250f, 290f, 330f, 10f)) {
+            val r = Math.toRadians(a.toDouble())
+            c.drawCircle(50f + (Math.cos(r) * 36).toFloat(), 46f + (Math.sin(r) * 36).toFloat(), 2.5f, fill(Color.rgb(150, 100, 10)))
+        }
+        return bmp
+    }
 }

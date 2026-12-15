@@ -33,16 +33,16 @@ object GameSettings {
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun defaults(): MutableList<HorseCfg> = mutableListOf(
-        HorseCfg("Relámpago", 1, Color.rgb(139, 90, 43), Color.rgb(40, 25, 15), Color.rgb(239, 68, 68), Color.WHITE, Pattern.CHECKS, Color.rgb(239, 68, 68)),
-        HorseCfg("Galleta", 2, Color.rgb(240, 232, 218), Color.rgb(200, 170, 120), Color.rgb(59, 130, 246), Color.rgb(250, 204, 21), Pattern.STRIPES, Color.rgb(250, 204, 21)),
-        HorseCfg("Trueno", 3, Color.rgb(43, 43, 43), Color.rgb(20, 20, 20), Color.rgb(250, 204, 21), Color.rgb(30, 30, 30), Pattern.STAR, Color.rgb(30, 30, 30)),
-        HorseCfg("Canela", 4, Color.rgb(160, 82, 45), Color.rgb(90, 40, 20), Color.rgb(34, 197, 94), Color.WHITE, Pattern.DOTS, Color.rgb(34, 197, 94)),
-        HorseCfg("Cometa", 5, Color.rgb(158, 158, 158), Color.rgb(230, 230, 230), Color.rgb(168, 85, 247), Color.rgb(250, 204, 21), Pattern.PLAIN, Color.rgb(250, 204, 21)),
-        HorseCfg("Chispita", 6, Color.rgb(217, 164, 65), Color.rgb(250, 235, 200), Color.rgb(236, 72, 153), Color.WHITE, Pattern.CHECKS, Color.WHITE)
+        HorseCfg("Humor Político", 1, Color.rgb(78, 42, 26), Color.rgb(20, 16, 14), Color.rgb(25, 25, 30), Color.WHITE, Pattern.STRIPES, Color.WHITE),
+        HorseCfg("Qué Barbaridad", 2, Color.rgb(176, 88, 40), Color.rgb(120, 55, 25), Color.rgb(250, 204, 21), Color.rgb(220, 38, 38), Pattern.DOTS, Color.rgb(220, 38, 38)),
+        HorseCfg("Sub Star", 3, Color.rgb(168, 168, 172), Color.rgb(235, 235, 235), Color.rgb(37, 99, 235), Color.WHITE, Pattern.STAR, Color.rgb(37, 99, 235)),
+        HorseCfg("El Huaso", 4, Color.rgb(139, 90, 43), Color.rgb(25, 20, 18), Color.rgb(220, 38, 38), Color.WHITE, Pattern.CHECKS, Color.WHITE),
+        HorseCfg("Milenio", 5, Color.rgb(38, 36, 36), Color.rgb(15, 15, 15), Color.rgb(22, 163, 74), Color.rgb(250, 204, 21), Pattern.PLAIN, Color.rgb(250, 204, 21)),
+        HorseCfg("Gran Mustang", 6, Color.rgb(214, 164, 72), Color.rgb(250, 238, 205), Color.rgb(249, 115, 22), Color.rgb(30, 41, 99), Pattern.STRIPES, Color.rgb(249, 115, 22))
     )
 
     fun horses(c: Context): MutableList<HorseCfg> {
-        val s = prefs(c).getString("horses2", null) ?: return defaults()
+        val s = prefs(c).getString("horses3", null) ?: return defaults()
         return try {
             val arr = JSONArray(s)
             val list = mutableListOf<HorseCfg>()
@@ -79,7 +79,7 @@ object GameSettings {
                 put("cap", it.cap)
             })
         }
-        prefs(c).edit().putString("horses2", arr.toString()).apply()
+        prefs(c).edit().putString("horses3", arr.toString()).apply()
     }
 
     /** 0 fácil, 1 normal, 2 difícil */
@@ -97,6 +97,14 @@ object GameSettings {
     /** Nombre del clásico que se corre. */
     fun raceName(c: Context) = prefs(c).getString("race", "Clásico Campeones") ?: "Clásico Campeones"
     fun setRaceName(c: Context, v: String) = prefs(c).edit().putString("race", v).apply()
+
+    /** Mejor tiempo en contrarreloj (segundos) para un caballo; 0 si no hay. */
+    fun bestTime(c: Context, horse: String) = prefs(c).getFloat("best_$horse", 0f)
+    fun setBestTime(c: Context, horse: String, v: Float) = prefs(c).edit().putFloat("best_$horse", v).apply()
+
+    /** Récord de Galope sin fin (metros). */
+    fun bestRun(c: Context) = prefs(c).getInt("best_run", 0)
+    fun setBestRun(c: Context, v: Int) = prefs(c).edit().putInt("best_run", v).apply()
 
     fun voiceOn(c: Context) = prefs(c).getBoolean("voice", true)
     fun setVoiceOn(c: Context, v: Boolean) = prefs(c).edit().putBoolean("voice", v).apply()

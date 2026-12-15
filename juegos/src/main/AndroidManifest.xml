@@ -25,6 +25,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".SettingsActivity" android:exported="false" android:screenOrientation="sensorLandscape" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ModeActivity" android:exported="false" android:screenOrientation="sensorLandscape" />
         <activity android:name=".RaceSetupActivity" android:exported="false" android:screenOrientation="sensorLandscape" />
         <activity android:name=".RaceActivity" android:exported="false" android:screenOrientation="sensorLandscape" />
         <activity android:name=".WhoActivity" android:exported="false" android:screenOrientation="sensorLandscape" />
