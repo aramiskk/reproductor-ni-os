@@ -73,6 +73,7 @@ class RaceActivity : AppCompatActivity(), RaceView.Listener {
         val diff = GameSettings.difficulty(this)
         val best = GameSettings.bestTime(this, horses[playerIdx].name)
         val bestRun = GameSettings.bestRun(this)
+        val ghost = if (mode == GameMode.TIME_TRIAL) GameSettings.ghost(this, horses[playerIdx].name) else ""
         Thread {
             val assets = try {
                 RaceAssets(w, h, horses, playerIdx, track, mode)
@@ -88,7 +89,7 @@ class RaceActivity : AppCompatActivity(), RaceView.Listener {
                 val v: View = if (mode == GameMode.DUEL) {
                     DuelView(this, horses, assets, sfx, voice, { winner -> onDuelDone(winner) }, { onPauseRequested() }).also { duelView = it }
                 } else {
-                    RaceView(this, mode, horses, playerIdx, diff, assets, track, race, best, bestRun, sfx, voice, this).also { raceView = it }
+                    RaceView(this, mode, horses, playerIdx, diff, assets, track, race, best, bestRun, ghost, sfx, voice, this).also { raceView = it }
                 }
                 root.removeView(loading)
                 root.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -169,10 +170,13 @@ class RaceActivity : AppCompatActivity(), RaceView.Listener {
                 val name = horses[playerIdx].name
                 val best = GameSettings.bestTime(this, name)
                 val record = best <= 0f || result.seconds < best
-                if (record) GameSettings.setBestTime(this, name, result.seconds)
+                if (record) {
+                    GameSettings.setBestTime(this, name, result.seconds)
+                    GameSettings.setGhost(this, name, result.ghost)
+                }
                 showSummary(
                     "⏱️ " + String.format(Locale.US, "%.1f segundos", result.seconds),
-                    if (record) "🏆 ¡Nuevo récord con $name!" else "Récord de $name: " + String.format(Locale.US, "%.1f s", best)
+                    if (record) "🏆 ¡Nuevo récord con $name! Tu caballo fantasma correrá contigo la próxima vez" else "Récord de $name: " + String.format(Locale.US, "%.1f s", best)
                 )
             }
             GameMode.RUNNER -> {

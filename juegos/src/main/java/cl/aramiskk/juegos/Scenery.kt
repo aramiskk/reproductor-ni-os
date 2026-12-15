@@ -232,23 +232,27 @@ object Scenery {
         return bmp
     }
 
-    /** Valla de obstáculos que cruza toda la pista. */
+    /** Valla de obstáculos (solo los palos, sin pasto) que cruza toda la pista. */
     fun hurdle(w: Int): Bitmap {
-        val h = (w * 0.12f).toInt().coerceAtLeast(10)
+        val h = (w * 0.07f).toInt().coerceAtLeast(10)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        val post = w * 0.012f
-        c.drawRect(0f, h * 0.55f, w.toFloat(), h * 0.68f, fill(Color.WHITE))
-        c.drawRect(0f, h * 0.8f, w.toFloat(), h * 0.9f, fill(Color.WHITE))
+        val post = w * 0.01f
         var x = 0f
-        while (x < w) {
-            c.drawRect(x, h * 0.4f, x + post, h.toFloat(), fill(Color.rgb(230, 230, 230))); x += w / 10f
+        while (x <= w) {
+            c.drawRect(x, h * 0.05f, x + post, h.toFloat(), fill(Color.rgb(235, 235, 235)))
+            x += w / 8f
         }
-        c.drawRoundRect(RectF(0f, 0f, w.toFloat(), h * 0.58f), h * 0.2f, h * 0.2f, fill(Color.rgb(46, 125, 50)))
-        val rnd = Random(4)
-        repeat(60) {
-            val bx = rnd.nextFloat() * w
-            c.drawLine(bx, h * 0.55f, bx + (rnd.nextFloat() - 0.5f) * h * 0.3f, h * 0.02f, stroke(Color.rgb(70, 160, 70), h * 0.05f))
+        for (rail in 0..1) {
+            val top = h * (0.12f + rail * 0.38f)
+            val bottom = top + h * 0.16f
+            val seg = w / 24f
+            var sx = 0f
+            var k = 0
+            while (sx < w) {
+                c.drawRect(sx, top, sx + seg, bottom, fill(if (k % 2 == 0) Color.rgb(220, 38, 38) else Color.WHITE))
+                sx += seg; k++
+            }
         }
         return bmp
     }

@@ -31,7 +31,8 @@ data class RaceResult(
     val seconds: Float,
     val meters: Int,
     val shoes: Int,
-    val record: Boolean
+    val record: Boolean,
+    val ghost: String = ""
 )
 
 /**
@@ -50,6 +51,7 @@ class RaceView(
     private val raceName: String,
     private val bestTime: Float,
     private val bestRun: Int,
+    private val ghostData: String,
     private val sfx: Sfx,
     private val voice: Voice,
     private val listener: Listener
@@ -68,22 +70,28 @@ class RaceView(
         const val DRAW = 90
         const val PLAYER_DZ = 480f
         const val HORSE_W = 260f
-        const val TAP_BOOST = 48f
-        const val DRAG = 1.15f
+        const val MAX_WHIPS = 2
         const val VMAX = 295f
         const val VBOOST = 385f
         const val BOOST_TIME = 3f
-        const val CHARGE_PER_TAP = 0.07f
+        const val CHARGE_PER_TAP = 0.016f
         const val JUMP_TIME = 0.75f
+        const val GATE_OPEN = 9.4f
+        const val GHOST_STEP = 0.2f
         const val JUMP_H = 260f
         const val METERS_PER_UNIT = 1000f / 6400f
         val LANES = floatArrayOf(-0.62f, 0f, 0.62f)
     }
 
-    private enum class State { GATE, COUNTDOWN, RACE, SIDE, PHOTO, CEREMONY, DONE }
+    private enum class State { STORY, GATE, COUNTDOWN, RACE, SIDE, PHOTO, CEREMONY, CAUGHT, DONE }
 
     private val classicLike = mode == GameMode.CLASSIC || mode == GameMode.OBSTACLES
     private val runnerMode = mode == GameMode.RUNNER
+    private val useGate = classicLike || mode == GameMode.TIME_TRIAL
+    private val camH = if (runnerMode) 1300f else CAM_H
+    private val playerDz = if (runnerMode) 1150f else PLAYER_DZ
+    private val horseW = if (runnerMode) 330f else HORSE_W
+    private val tapMeter = TapMeter()
 
     // ---------------- Pista ----------------
 
@@ -180,7 +188,7 @@ class RaceView(
         var kick = 0f
         var charge = 0f
         var boostT = 0f
-        var usedBoost = false
+        var whips = 0
         var jumpT = -1f
         var stumbleT = 0f
         var nextHurdle = 0
@@ -195,9 +203,9 @@ class RaceView(
     private fun setupRunners() {
         val rnd = Random(System.nanoTime())
         val (lo, hi) = when (difficulty) {
-            0 -> Pair(150f, 182f)
-            2 -> Pair(198f, 238f)
-            else -> Pair(175f, 210f)
+            0 -> Pair(0.66f * VMAX, 0.74f * VMAX)
+            2 -> Pair(0.86f * VMAX, 0.95f * VMAX)
+            else -> Pair(0.76f * VMAX, 0.85f * VMAX)
         }
         val n = runners.size
         runners.forEachIndexed { i, r ->
@@ -212,6 +220,9 @@ class RaceView(
         }
         if (runnerMode) {
             player.x = 0f; player.targetX = 0f; player.v = 0f
+        }
+        if (mode == GameMode.TIME_TRIAL) {
+            player.x = -0.3f; player.targetX = -0.3f
         }
     }
 
@@ -254,7 +265,17 @@ class RaceView(
 
     // ---------------- Estado ----------------
 
-    private var state = if (classicLike) State.GATE else State.COUNTDOWN
+    private var state = if (runnerMode) State.STORY else if (useGate) State.GATE else State.COUNTDOWN
+
+    // contrarreloj: caballo fantasma del récord y tiempos parciales
+    private val ghost: FloatArray = ghostData.split(",").mapNotNull { it.toFloatOrNull() }.toFloatArray()
+    private val samples = ArrayList<Float>()
+    private var sampleT = 0f
+    private var nextSplit = 1
+    // galope sin fin: el Papá gui persigue
+    private var chaseFlash = 0f
+    private var storyVoice = false
+    private var caughtVoice = false
     private var stateTime = 0f
     private var raceTime = 0f
     private var lastNanos = 0L
@@ -330,7 +351,7 @@ class RaceView(
     init {
         buildTrack()
         setupRunners()
-        camZ = player.z - PLAYER_DZ
+        camZ = player.z - playerDz
         if (runnerMode) spawnObjects()
     }
 
@@ -359,6 +380,8 @@ class RaceView(
         if (!paused) update(dt)
 
         when (state) {
+            State.STORY -> drawStory(canvas)
+            State.CAUGHT -> drawCaught(canvas)
             State.GATE -> drawGate(canvas)
             State.COUNTDOWN, State.RACE -> drawRace(canvas)
             State.SIDE, State.PHOTO -> drawSide(canvas)
@@ -375,6 +398,11 @@ class RaceView(
         shakeT = max(0f, shakeT - realDt)
         messageT = max(0f, messageT - realDt)
         when (state) {
+            State.STORY -> updateStory()
+            State.CAUGHT -> if (stateTime > 4.2f) {
+                state = State.DONE
+                sendResult()
+            }
             State.GATE -> updateGate()
             State.COUNTDOWN -> updateCountdown()
             State.RACE -> updateRace(realDt, 1f)
@@ -400,23 +428,23 @@ class RaceView(
 
     private fun updateGate() {
         val t = stateTime
-        if (t > 0.3f && countShown < 0) {
+        if (t > 0.2f && countShown < 0) {
             countShown = 0
-            voice.say("Los caballos están en las gateras")
+            sfx.play(sfx.bugle, 1f)
         }
-        val marks = floatArrayOf(2.4f, 3.1f, 3.8f)
+        val marks = floatArrayOf(GATE_OPEN - 2.1f, GATE_OPEN - 1.4f, GATE_OPEN - 0.7f)
         for (k in 0..2) {
             if (t >= marks[k] && countShown == k) {
                 countShown = k + 1
                 sfx.play(sfx.beep, 0.8f)
             }
         }
-        if (t >= 4.5f && countShown == 3) {
+        if (t >= GATE_OPEN && countShown == 3) {
             countShown = 4
             sfx.play(sfx.go, 1f)
             voice.say("¡Y largaron!")
         }
-        if (t >= 5.4f) startRace()
+        if (t >= GATE_OPEN + 0.9f) startRace()
     }
 
     private fun updateCountdown() {
@@ -450,7 +478,7 @@ class RaceView(
         if (gallopStream == 0) gallopStream = sfx.play(sfx.gallop, 0.45f, loop = true, rate = 0.8f)
     }
 
-    private fun gateOpen() = state == State.GATE && stateTime >= 4.5f
+    private fun gateOpen() = state == State.GATE && stateTime >= GATE_OPEN
 
     private fun updateRace(realDt: Float, scale: Float) {
         val dt = realDt * scale
@@ -469,8 +497,8 @@ class RaceView(
                 r.v = min(430f, r.v + 5f * dt)
                 if (r.stumbleT > 0f) r.v = max(150f, r.v - 200f * dt)
             } else if (r.idx == playerIdx) {
-                if (r.boostT > 0f) r.v += (VBOOST - r.v) * 2.5f * dt
-                else r.v -= r.v * DRAG * dt
+                r.v = TapMeter.approach(r.v, tapMeter.rate(), VMAX, r.boostT > 0f, VBOOST, dt)
+                if (r.stumbleT > 0f) r.v = min(r.v, 0.35f * VMAX)
                 if (r.finished) r.v = max(r.v, 120f)
             } else {
                 var target = r.base * (1f + 0.06f * sin(raceTime * 0.7f + r.n1) + 0.04f * sin(raceTime * 1.9f + r.n2))
@@ -478,10 +506,11 @@ class RaceView(
                 val lead = r.z - player.z
                 if (difficulty == 0 && lead > 350f) target *= 0.84f
                 if (difficulty == 1 && lead > 700f) target *= 0.92f
-                if (!r.usedBoost && finishZ - r.z < 1400f && rnd.nextFloat() < 0.01f) {
-                    r.usedBoost = true; r.boostT = 2.5f
+                // los caballos de la tablet usan la fusta hasta 2 veces, en la segunda mitad
+                if (r.whips < MAX_WHIPS && r.boostT <= 0f && r.z > finishZ * (0.45f + 0.25f * r.whips) && rnd.nextFloat() < 0.008f) {
+                    r.whips++; r.boostT = BOOST_TIME
                 }
-                if (r.boostT > 0f) target *= 1.18f
+                if (r.boostT > 0f) target = max(target * 1.18f, target + 40f)
                 if (r.finished) target = max(target, 150f)
                 if (r.stumbleT > 0f) target *= 0.35f
                 r.v += (target - r.v) * 1.6f * dt
@@ -546,10 +575,12 @@ class RaceView(
             }
         }
         if (!runnerMode) separate()
+        if (mode == GameMode.TIME_TRIAL && state == State.RACE) trialUpdate(dt)
 
         // galope sin fin: choques y herraduras
         if (runnerMode) {
             invulnT = max(0f, invulnT - dt)
+            chaseFlash = max(0f, chaseFlash - dt)
             val p = player
             val pz0 = p.z - p.v * dt
             for (o in objs) {
@@ -565,18 +596,16 @@ class RaceView(
             }
             spawnObjects()
             if (lives <= 0 && state == State.RACE) {
-                state = State.DONE
+                state = State.CAUGHT
+                stateTime = 0f
                 stopGallop()
                 val meters = (p.z * METERS_PER_UNIT).toInt()
                 newRecord = meters > bestRun
-                voice.say(if (newRecord) "¡Nuevo récord! ${meters} metros" else "¡Muy bien! Corriste ${meters} metros")
-                sfx.play(if (newRecord) sfx.win else sfx.cheer, 0.9f)
-                postDelayed({ sendResult() }, 1600)
             }
         }
 
         // cámara
-        camZ = player.z - PLAYER_DZ
+        camZ = player.z - playerDz
         val pc = segAt((player.z / SEG).toInt()).curve
         bgOffset += pc * player.v * dt / SEG * 3f
 
@@ -593,7 +622,7 @@ class RaceView(
         if (state == State.RACE && player.v > 60f && player.jumpT < 0f && rnd.nextFloat() < player.v / VMAX) {
             val w = width.toFloat()
             val h = height.toFloat()
-            particles += Particle(w / 2 + (rnd.nextFloat() - 0.5f) * w * 0.16f, h * 0.84f, (rnd.nextFloat() - 0.5f) * w * 0.3f,
+            particles += Particle(w / 2 + (rnd.nextFloat() - 0.5f) * w * (if (runnerMode) 0.08f else 0.16f), h * (if (runnerMode) 0.76f else 0.84f), (rnd.nextFloat() - 0.5f) * w * 0.3f,
                 h * 0.1f + rnd.nextFloat() * h * 0.2f, 0.5f, Color.argb(120, 170, 130, 95), h * 0.012f + rnd.nextFloat() * h * 0.018f)
         }
 
@@ -636,6 +665,54 @@ class RaceView(
         }
     }
 
+    private fun ghostZ(t: Float): Float {
+        if (ghost.isEmpty()) return -1f
+        val fi = t / GHOST_STEP
+        val i = fi.toInt()
+        if (i + 1 < ghost.size) return ghost[i] + (ghost[i + 1] - ghost[i]) * (fi - i)
+        return ghost.last() + (t - (ghost.size - 1) * GHOST_STEP) * 220f
+    }
+
+    private fun ghostTimeAt(z: Float): Float {
+        for (i in 1 until ghost.size) {
+            if (ghost[i] >= z) {
+                val d = ghost[i] - ghost[i - 1]
+                val f = if (d > 0f) (z - ghost[i - 1]) / d else 0f
+                return (i - 1 + f) * GHOST_STEP
+            }
+        }
+        return -1f
+    }
+
+    private fun trialUpdate(dt: Float) {
+        if (!player.finished) {
+            sampleT += dt
+            while (sampleT >= GHOST_STEP) {
+                samples += player.z
+                sampleT -= GHOST_STEP
+            }
+        }
+        if (nextSplit <= 3 && player.z >= finishZ * nextSplit / 4f) {
+            val meters = nextSplit * 250
+            val tg = ghostTimeAt(finishZ * nextSplit / 4f)
+            if (tg > 0f) {
+                val diff = raceTime - tg
+                if (diff < 0f) {
+                    showMessage("$meters m: ¡" + String.format(Locale.US, "%.1f", -diff) + " s más rápido que tu récord!")
+                    voice.say("¡Le vas ganando a tu récord!")
+                    sfx.play(sfx.pop, 0.9f, rate = 1.4f)
+                } else {
+                    showMessage("$meters m: " + String.format(Locale.US, "%.1f", diff) + " s detrás de tu récord")
+                    voice.say("¡Más rápido! ¡Tú puedes!")
+                }
+            } else {
+                showMessage("¡$meters metros!")
+                voice.say("$meters metros")
+            }
+            nextSplit++
+        }
+    }
+
     /** Separa a los caballos para que nunca se monten uno sobre otro. */
     private fun separate() {
         for (i in runners.indices) for (j in i + 1 until runners.size) {
@@ -653,6 +730,9 @@ class RaceView(
 
     private fun crash(msg: String) {
         lives--
+        chaseFlash = 2f
+        if (lives == 2) voice.say("¡Cuidado, viene el Papá gui!")
+        if (lives == 1) voice.say("¡El Papá gui está muy cerca!")
         invulnT = 1.6f
         shakeT = 0.5f
         player.stumbleT = 0.8f
@@ -723,7 +803,8 @@ class RaceView(
         if (resultSent) return
         resultSent = true
         val o = if (order.isEmpty()) currentOrder() else order
-        listener.onRaceDone(RaceResult(mode, o, player.finishTime, (player.z * METERS_PER_UNIT).toInt(), shoes, newRecord))
+        val g = if (mode == GameMode.TIME_TRIAL) samples.joinToString(",") { String.format(Locale.US, "%.0f", it) } else ""
+        listener.onRaceDone(RaceResult(mode, o, player.finishTime, (player.z * METERS_PER_UNIT).toInt(), shoes, newRecord, g))
     }
 
     private fun updateParticles(dt: Float) {
@@ -773,6 +854,8 @@ class RaceView(
                     }
                 }
                 State.CEREMONY -> if (stateTime > 3.5f) finishCeremony()
+                State.STORY -> if (stateTime > 1.5f) { state = State.COUNTDOWN; stateTime = 0f }
+                State.CAUGHT -> if (stateTime > 2.5f) { state = State.DONE; sendResult() }
                 else -> {}
             }
         } else if ((act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_POINTER_UP) && runnerMode && swipeId >= 0) {
@@ -791,8 +874,8 @@ class RaceView(
 
     private fun tap() {
         val p = player
-        if (p.boostT <= 0f) p.v = min(VMAX, p.v + TAP_BOOST)
-        if (p.charge < 1f) {
+        tapMeter.tap()
+        if (p.whips < MAX_WHIPS && p.charge < 1f) {
             p.charge = min(1f, p.charge + CHARGE_PER_TAP)
             if (p.charge >= 1f) sfx.play(sfx.pop, 0.9f, rate = 1.5f)
         }
@@ -801,8 +884,9 @@ class RaceView(
 
     private fun useWhip() {
         val p = player
-        if (p.charge < 1f || p.boostT > 0f) return
+        if (p.charge < 1f || p.boostT > 0f || p.whips >= MAX_WHIPS) return
         p.charge = 0f
+        p.whips++
         p.boostT = BOOST_TIME
         p.v = min(VBOOST, p.v + 70f)
         sfx.play(sfx.go, 0.7f, rate = 1.3f)
@@ -834,7 +918,12 @@ class RaceView(
         c.scale(zoom, zoom, w / 2, h * 0.55f)
         drawBackdrop(c, h * 0.52f)
 
-        val n = horses.size
+        val n = max(horses.size, 6)
+        val off = (n - horses.size) / 2
+        fun horseAt(slot: Int): Int {
+            val k = slot - off
+            return if (k in horses.indices) horses.size - 1 - k else -1
+        }
         val gx0 = w * 0.08f
         val gw = w * 0.84f
         val stall = gw / n
@@ -842,8 +931,8 @@ class RaceView(
         val beamH = h * 0.1f
         val bottom = h * 0.9f
         val doorTop = h * 0.6f
-        val open = if (t < 4.5f) 0f else min(1f, (t - 4.5f) / 0.35f)
-        val surge = if (t < 4.5f) 0f else min(1f, (t - 4.5f) / 0.9f)
+        val open = if (t < GATE_OPEN) 0f else min(1f, (t - GATE_OPEN) / 0.35f)
+        val surge = if (t < GATE_OPEN) 0f else min(1f, (t - GATE_OPEN) / 0.9f)
 
         // estructura trasera
         hp.reset(); hp.color = Color.rgb(120, 150, 180)
@@ -851,7 +940,8 @@ class RaceView(
 
         // caballos dentro de las gateras (de derecha a izquierda: 1 a la derecha como en la TV)
         for (slot in 0 until n) {
-            val i = n - 1 - slot
+            val i = horseAt(slot)
+            if (i < 0) continue
             val cx = gx0 + stall * (slot + 0.5f)
             val bmp = a.front[i]
             val scale = 1f + surge * 1.4f
@@ -872,7 +962,8 @@ class RaceView(
         c.drawRect(gx0 - w * 0.02f, top + beamH * 0.2f, gx0 + gw + w * 0.02f, top + beamH, hp)
         tp.textSize = beamH * 0.55f
         for (slot in 0 until n) {
-            val i = n - 1 - slot
+            val i = horseAt(slot)
+            if (i < 0) continue
             val num = horses[i].number
             val cx = gx0 + stall * (slot + 0.5f)
             val bw = min(stall * 0.7f, beamH * 0.9f)
@@ -928,7 +1019,7 @@ class RaceView(
         val label = when (countShown) {
             1 -> "3"; 2 -> "2"; 3 -> "1"; 4 -> "¡LARGARON!"; else -> null
         }
-        if (label != null && !(countShown == 4 && t > 5.3f)) {
+        if (label != null && !(countShown == 4 && t > GATE_OPEN + 0.8f)) {
             tp.textSize = if (countShown == 4) h * 0.13f else h * 0.22f
             tp.color = Color.argb(160, 0, 0, 0)
             c.drawText(label, w / 2 + h * 0.008f, h * 0.5f + h * 0.008f, tp)
@@ -937,8 +1028,8 @@ class RaceView(
         }
         if (countShown == 4) drawButton(c)
         // destello blanco hacia la carrera
-        if (t > 5.0f) {
-            hp.color = Color.argb((min(1f, (t - 5.0f) / 0.4f) * 255).toInt(), 255, 255, 255)
+        if (t > GATE_OPEN + 0.5f) {
+            hp.color = Color.argb((min(1f, (t - GATE_OPEN - 0.5f) / 0.4f) * 255).toInt(), 255, 255, 255)
             c.drawRect(0f, 0f, w, h, hp)
         }
         drawPause(c)
@@ -996,8 +1087,8 @@ class RaceView(
             val s2 = DEPTH / z2
             px1[n] = lw / 2 + s1 * (x - camX) * lw / 2
             px2[n] = lw / 2 + s2 * (x + dx - camX) * lw / 2
-            py1[n] = a.horizon + s1 * CAM_H * lh / 2
-            py2[n] = a.horizon + s2 * CAM_H * lh / 2
+            py1[n] = a.horizon + s1 * camH * lh / 2
+            py2[n] = a.horizon + s2 * camH * lh / 2
             pw1[n] = s1 * ROAD_W * lw / 2
             pw2[n] = s2 * ROAD_W * lw / 2
             x += dx
@@ -1074,6 +1165,10 @@ class RaceView(
         for (r in runners) dyn += Dyn(r.z, 0, r)
         for (hz in hurdles) if (hz > camZ + 40f && hz < camZ + DRAW * SEG) dyn += Dyn(hz, 1, hz)
         for (o in objs) if (!o.taken && o.z > camZ + 40f) dyn += Dyn(o.z, 2, o)
+        if (mode == GameMode.TIME_TRIAL && ghost.isNotEmpty() && (state == State.RACE || state == State.DONE)) {
+            val gz = ghostZ(raceTime)
+            if (gz > camZ + 40f) dyn += Dyn(gz, 3, gz)
+        }
         dyn.sortByDescending { it.z }
         var di = 0
         for (n in DRAW - 1 downTo 1) {
@@ -1101,18 +1196,23 @@ class RaceView(
                         val alpha = if (r.idx == playerIdx && invulnT > 0f && ((stateTime * 10).toInt() % 2 == 0)) 110 else 255
                         if (r.jumpH > 0f) {
                             hp.color = Color.argb(60, 0, 0, 0)
-                            val sh = HORSE_W / ROAD_W * sw * k
+                            val sh = horseW / ROAD_W * sw * k
                             c.drawOval(RectF((sx + r.x * sw) * k - sh * 0.4f, sy * k - sh * 0.06f, (sx + r.x * sw) * k + sh * 0.4f, sy * k + sh * 0.04f), hp)
                         }
-                        drawSprite(c, bmp, (sx + r.x * sw) * k, (sy + bob - lift) * k, HORSE_W / ROAD_W * sw * k, alpha)
+                        drawSprite(c, bmp, (sx + r.x * sw) * k, (sy + bob - lift) * k, horseW / ROAD_W * sw * k, alpha)
                     }
                     1 -> a.hurdle?.let { drawSprite(c, it, sx * k, sy * k, 2.3f * sw * k) }
+                    3 -> {
+                        val gz = d.ref as Float
+                        val frame = ((gz * 0.045f).toInt() and 3)
+                        drawSprite(c, a.rear[0][frame], (sx + 0.35f * sw) * k, sy * k, horseW / ROAD_W * sw * k, 110)
+                    }
                     2 -> {
                         val o = d.ref as Obj
                         val ox = (sx + LANES[o.lane] * sw) * k
                         when (o.type) {
-                            BALE -> a.bale?.let { drawSprite(c, it, ox, sy * k, 0.5f * sw * k) }
-                            BARRIER -> a.barrier?.let { drawSprite(c, it, ox, sy * k, 0.5f * sw * k) }
+                            BALE -> a.bale?.let { drawSprite(c, it, ox, sy * k, 0.4f * sw * k) }
+                            BARRIER -> a.barrier?.let { drawSprite(c, it, ox, sy * k, 0.42f * sw * k) }
                             else -> a.horseshoe?.let {
                                 val up = (90f + sin(stateTime * 6f + o.z) * 20f) * scale * a.lh / 2
                                 drawSprite(c, it, ox, (sy - up) * k, 0.14f * sw * k)
@@ -1141,6 +1241,7 @@ class RaceView(
                     w / 2 + kotlin.math.cos(ang) * r1 + h * 0.006f, h * 0.45f + sin(ang) * r1 * 0.6f + h * 0.05f, hp)
             }
         }
+        if (runnerMode) drawChaser(c)
         c.restore()
         drawHud(c)
         if (messageT > 0f && message != null) {
@@ -1160,7 +1261,7 @@ class RaceView(
                 c.drawText(label, w / 2, h * 0.5f, tp)
             }
         }
-        if (state == State.RACE && stateTime < 0.9f && countShown == 4 && !classicLike) {
+        if (state == State.RACE && stateTime < 0.9f && countShown == 4 && !useGate) {
             tp.textSize = h * 0.15f
             tp.color = Ui.YELLOW
             c.drawText(if (runnerMode) "¡A GALOPAR!" else "¡YA!", w / 2, h * 0.5f, tp)
@@ -1177,7 +1278,7 @@ class RaceView(
                 c.drawText("🏆 ¡Nuevo récord!", w / 2, h * 0.58f, tp)
             }
         }
-        if (state == State.RACE && stateTime < 0.4f && classicLike) {
+        if (state == State.RACE && stateTime < 0.4f && useGate) {
             hp.color = Color.argb(((1f - stateTime / 0.4f) * 255).toInt(), 255, 255, 255)
             c.drawRect(0f, 0f, w, h, hp)
         }
@@ -1229,10 +1330,18 @@ class RaceView(
                 c.drawText("${(player.z * METERS_PER_UNIT).toInt()} m", bx + bh * 0.12f, by + bh * 0.48f, tp)
                 tp.textSize = bh * 0.24f
                 tp.color = Ui.YELLOW
-                c.drawText("🧲 $shoes herraduras", bx + bh * 0.12f, by + bh * 0.82f, tp)
+                a.horseshoe?.let {
+                    val s = bh * 0.3f
+                    dstF.set(bx + bh * 0.12f, by + bh * 0.58f, bx + bh * 0.12f + s, by + bh * 0.58f + s)
+                    c.drawBitmap(it, null, dstF, bmpPaint)
+                }
+                c.drawText("$shoes herraduras", bx + bh * 0.5f, by + bh * 0.82f, tp)
                 tp.textAlign = Paint.Align.CENTER
-                tp.textSize = h * 0.06f
-                c.drawText("❤".repeat(max(0, lives)) + "♡".repeat(max(0, 3 - lives)), w / 2, h * 0.1f, tp)
+                tp.textSize = h * 0.07f
+                for (k in 0 until 3) {
+                    tp.color = if (k < lives) Color.rgb(239, 68, 68) else Color.argb(120, 255, 255, 255)
+                    c.drawText("♥", w / 2 + (k - 1) * h * 0.08f, h * 0.1f, tp)
+                }
                 tp.textSize = h * 0.035f
                 tp.color = Color.WHITE
                 c.drawText("Récord: $bestRun m", w / 2, h * 0.15f, tp)
@@ -1266,7 +1375,7 @@ class RaceView(
         if (state == State.RACE) {
             if (runnerMode) {
                 roundButton(c, leftRect, Color.rgb(59, 130, 246), "◀", 0.5f)
-                roundButton(c, jumpRect, Color.rgb(250, 204, 21), "⤒ SALTA", 0.26f, Ui.TEXT_DARK)
+                roundButton(c, jumpRect, Color.rgb(250, 204, 21), "▲ SALTA", 0.24f, Ui.TEXT_DARK)
                 roundButton(c, rightRect, Color.rgb(59, 130, 246), "▶", 0.5f)
             } else {
                 drawButton(c)
@@ -1327,7 +1436,7 @@ class RaceView(
         val cx = whipRect.centerX()
         val cy = whipRect.centerY()
         val r = whipRect.width() / 2
-        val ready = p.charge >= 1f && p.boostT <= 0f
+        val ready = p.charge >= 1f && p.boostT <= 0f && p.whips < MAX_WHIPS
         val glow = if (ready) (0.5f + 0.5f * sin(stateTime * 8f)) else 0f
         if (ready) {
             hp.color = Color.argb((120 * glow).toInt(), 255, 220, 80)
@@ -1344,8 +1453,11 @@ class RaceView(
         c.drawArc(RectF(cx - r * 1.1f, cy - r * 1.1f, cx + r * 1.1f, cy + r * 1.1f), -90f, 360f * f, false, ls)
         ls.isAntiAlias = false
         tp.color = Color.WHITE
-        tp.textSize = r * 0.38f
-        c.drawText("FUSTA", cx, cy + r * 0.13f, tp)
+        tp.textSize = r * 0.34f
+        c.drawText("FUSTA", cx, cy + r * 0.02f, tp)
+        tp.textSize = r * 0.26f
+        val left = MAX_WHIPS - p.whips
+        c.drawText(if (left > 0) "quedan $left" else "sin fusta", cx, cy + r * 0.42f, tp)
     }
 
     private fun drawPause(c: Canvas) {
@@ -1355,6 +1467,171 @@ class RaceView(
         val s = pauseRect.width() * 0.12f
         c.drawRect(pauseRect.centerX() - s * 2, pauseRect.centerY() - s * 2.2f, pauseRect.centerX() - s * 0.6f, pauseRect.centerY() + s * 2.2f, hp)
         c.drawRect(pauseRect.centerX() + s * 0.6f, pauseRect.centerY() - s * 2.2f, pauseRect.centerX() + s * 2f, pauseRect.centerY() + s * 2.2f, hp)
+    }
+
+    // ---------------- Galope sin fin: historia ----------------
+
+    private val STORY_TITLE = "El Papá gui quiere atrapar al vicho"
+
+    private fun updateStory() {
+        if (!storyVoice && stateTime > 0.4f) {
+            storyVoice = true
+            voice.say(STORY_TITLE)
+        }
+        if (stateTime > 7.2f) {
+            state = State.COUNTDOWN
+            stateTime = 0f
+        }
+    }
+
+    /** Escenario de costado para las escenas de la historia. */
+    private fun drawStoryStage(c: Canvas, w: Float, h: Float, scroll: Float) {
+        src.set(a.lw, 0, a.lw * 2, (a.horizon + 2).toInt())
+        dstF.set(0f, 0f, w, h * 0.5f)
+        c.drawBitmap(a.bg, src, dstF, bmpPaint)
+        hp.reset(); hp.isAntiAlias = true
+        hp.color = grass1
+        c.drawRect(0f, h * 0.5f, w, h * 0.62f, hp)
+        hp.color = Color.WHITE
+        c.drawRect(0f, h * 0.6f, w, h * 0.615f, hp)
+        var x = -(scroll % (w * 0.1f))
+        while (x < w) { c.drawRect(x, h * 0.6f, x + w * 0.008f, h * 0.66f, hp); x += w * 0.1f }
+        hp.color = dirt1
+        c.drawRect(0f, h * 0.66f, w, h, hp)
+    }
+
+    private fun drawTitle(c: Canvas, w: Float, h: Float, text: String) {
+        hp.color = Color.argb(215, 20, 24, 60)
+        c.drawRoundRect(RectF(w * 0.08f, h * 0.04f, w * 0.92f, h * 0.17f), h * 0.03f, h * 0.03f, hp)
+        tp.color = Ui.YELLOW
+        tp.textSize = h * 0.065f
+        c.drawText(text, w / 2, h * 0.125f, tp)
+    }
+
+    private fun bubble(c: Canvas, x: Float, y: Float, text: String) {
+        val h = height.toFloat()
+        tp.textSize = h * 0.045f
+        val tw = tp.measureText(text) + h * 0.05f
+        hp.color = Color.WHITE
+        c.drawRoundRect(RectF(x - tw / 2, y - h * 0.08f, x + tw / 2, y), h * 0.03f, h * 0.03f, hp)
+        tp.color = Color.BLACK
+        c.drawText(text, x, y - h * 0.025f, tp)
+    }
+
+    private fun drawStory(c: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val t = stateTime
+        val ground = h * 0.9f
+        drawStoryStage(c, w, h, t * w * 0.05f)
+        val kidH = h * 0.26f
+        val dadH = h * 0.42f
+        val horseX = w * 0.68f
+        val hw = a.sideW * (h / a.screenH) * 1.25f
+        // el Vicho corre hacia el caballo y se sube
+        val kidRunEnd = 3.0f
+        val kidX = if (t < kidRunEnd) w * 0.12f + (horseX - w * 0.14f - w * 0.12f) * (t / kidRunEnd) else horseX - w * 0.14f
+        val ride = t >= 3.4f
+        val gallopT = max(0f, t - 3.6f)
+        val hx = horseX + gallopT * gallopT * w * 0.12f
+        val stand = a.storyStand
+        val frames = a.storyGallop
+        if (frames.isNotEmpty() && stand != null) {
+            val bmp = if (gallopT > 0f) frames[((t * 9).toInt()) and 3] else stand
+            val bh = hw * bmp.height / bmp.width
+            dstF.set(hx - hw * 0.5f, ground - bh, hx + hw * 0.5f, ground)
+            c.drawBitmap(bmp, null, dstF, bmpPaint)
+            if (ride) {
+                // el Vicho montado
+                val bob = if (gallopT > 0f) sin(t * 18f) * h * 0.008f else 0f
+                People.side(c, true, hx - hw * 0.03f, ground - bh * 0.5f + bob, kidH * 0.85f, 0f, false, armsUp = gallopT > 0.6f)
+            }
+        }
+        if (!ride) {
+            if (t < 3.0f) People.side(c, true, kidX, ground, kidH, t * 14f, true)
+            else {
+                // salto al caballo
+                val j = (t - 3.0f) / 0.4f
+                val jy = ground - sin(j * PI.toFloat()) * h * 0.25f - j * h * 0.18f
+                People.side(c, true, kidX + j * w * 0.1f, jy, kidH, 0f, false, armsUp = true)
+            }
+        }
+        // el Papá gui lo persigue
+        val dadRunEnd = 4.2f
+        val dadX = if (t < dadRunEnd) w * -0.08f + (w * 0.42f) * (t / dadRunEnd) else w * 0.34f
+        val dadRun = t < dadRunEnd
+        People.side(c, false, dadX, ground, dadH, t * 12f, dadRun, reach = dadRun, armsUp = !dadRun)
+        if (t in 0.8f..3.0f) bubble(c, dadX + w * 0.05f, ground - dadH - h * 0.02f, "¡Vicho, ven acá!")
+        if (t > 4.4f) bubble(c, dadX + w * 0.05f, ground - dadH - h * 0.02f, "¡Ya te voy a atrapar!")
+        if (t in 1.6f..3.2f) bubble(c, kidX + w * 0.04f, ground - kidH - h * 0.02f, "¡No me atrapas!")
+        drawTitle(c, w, h, STORY_TITLE)
+        if (t > 6.6f) {
+            hp.color = Color.argb((min(1f, (t - 6.6f) / 0.6f) * 255).toInt(), 0, 0, 0)
+            c.drawRect(0f, 0f, w, h, hp)
+        }
+    }
+
+    /** El Papá gui corriendo detrás del caballo: se acerca a medida que se pierden vidas. */
+    private fun drawChaser(c: Canvas) {
+        if (lives >= 3 && chaseFlash <= 0f) return
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val base = when {
+            lives <= 1 -> 0.62f
+            lives == 2 -> 0.42f
+            else -> 0.25f
+        }
+        val size = h * (base + chaseFlash * 0.08f)
+        val bottom = h * 1.18f
+        val phase = stateTime * 14f
+        People.rearDad(c, w * 0.32f, bottom + sin(phase * 2f) * h * 0.01f, size, phase)
+        if (chaseFlash > 0.6f) bubble(c, w * 0.32f, bottom - size * 1.02f, "¡Vicho!")
+    }
+
+    private fun drawCaught(c: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val t = stateTime
+        val ground = h * 0.9f
+        drawStoryStage(c, w, h, 0f)
+        if (!caughtVoice) {
+            caughtVoice = true
+            voice.say("¡El Papá gui atrapó al vicho!")
+            sfx.play(sfx.wrong, 0.8f)
+        }
+        val kidH = h * 0.26f
+        val dadH = h * 0.42f
+        val horseX = w * 0.62f
+        val hw = a.sideW * (h / a.screenH) * 1.25f
+        a.storyStand?.let {
+            val bh = hw * it.height / it.width
+            dstF.set(horseX - hw * 0.5f, ground - bh, horseX + hw * 0.5f, ground)
+            c.drawBitmap(it, null, dstF, bmpPaint)
+            val lift = min(1f, max(0f, (t - 1.2f) / 0.8f))
+            if (lift <= 0f) {
+                People.side(c, true, horseX - hw * 0.03f, ground - bh * 0.5f, kidH * 0.85f, 0f, false)
+            }
+        }
+        val dadX = min(w * 0.38f, w * 0.05f + t * w * 0.35f)
+        val arrived = t > 1.0f
+        People.side(c, false, dadX, ground, dadH, t * 12f, !arrived, reach = !arrived)
+        if (t > 1.2f) {
+            // el Papá gui levanta al Vicho
+            val lift = min(1f, (t - 1.2f) / 0.8f)
+            val kx = horseX - hw * 0.03f + (dadX + w * 0.07f - (horseX - hw * 0.03f)) * lift
+            val ky = ground - h * 0.25f - sin(lift * PI.toFloat()) * h * 0.08f - lift * h * 0.12f
+            People.side(c, true, kx, ky, kidH, 0f, false, armsUp = true)
+        }
+        if (t > 2.0f) bubble(c, dadX, ground - dadH - h * 0.03f, "¡Te atrapé, Vicho!")
+        drawTitle(c, w, h, "¡El Papá gui atrapó al vicho!")
+        val meters = (player.z * METERS_PER_UNIT).toInt()
+        tp.color = Color.WHITE
+        tp.textSize = h * 0.05f
+        c.drawText("Corriste $meters m  ·  $shoes herraduras", w / 2, h * 0.24f, tp)
+        if (newRecord) {
+            tp.color = Ui.YELLOW
+            c.drawText("🏆 ¡Nuevo récord!", w / 2, h * 0.31f, tp)
+        }
     }
 
     // ---------------- Escena: llegada de costado ----------------

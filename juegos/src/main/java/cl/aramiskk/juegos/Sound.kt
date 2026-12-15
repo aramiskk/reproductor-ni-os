@@ -24,6 +24,7 @@ class Sfx(context: Context) {
     val pop = pool.load(context, R.raw.pop, 1)
     val win = pool.load(context, R.raw.win, 1)
     val wrong = pool.load(context, R.raw.wrong, 1)
+    val bugle = pool.load(context, R.raw.bugle, 1)
 
     fun play(id: Int, volume: Float = 1f, loop: Boolean = false, rate: Float = 1f): Int =
         pool.play(id, volume, volume, 1, if (loop) -1 else 0, rate)

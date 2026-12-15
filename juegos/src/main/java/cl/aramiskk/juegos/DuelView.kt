@@ -36,6 +36,8 @@ class DuelView(
         var finished = false
         var finishTime = 0f
         var pulse = 0f
+        var whips = 0
+        val meter = TapMeter()
     }
 
     private val finishZ = 700f / RaceView.METERS_PER_UNIT
@@ -52,6 +54,7 @@ class DuelView(
     private var winner = -1
     private var sent = false
     private var firstFinish = -1f
+    private var bugle = false
     var paused = false
         set(value) {
             field = value
@@ -94,9 +97,10 @@ class DuelView(
         ps.forEach { it.pulse = max(0f, it.pulse - dt * 4f) }
         when (state) {
             State.COUNTDOWN -> {
-                val marks = floatArrayOf(0.6f, 1.3f, 2.0f)
+                if (!bugle && t > 0.2f) { bugle = true; sfx.play(sfx.bugle, 1f) }
+                val marks = floatArrayOf(7.2f, 7.9f, 8.6f)
                 for (k in 0..2) if (t >= marks[k] && count == k) { count = k + 1; sfx.play(sfx.beep, 0.8f) }
-                if (t >= 2.7f) {
+                if (t >= 9.3f) {
                     state = State.RACE; t = 0f
                     sfx.play(sfx.go, 1f)
                     voice.say("¡Largaron!")
@@ -108,10 +112,8 @@ class DuelView(
                 val slow = if (ps.any { finishZ - it.z < 200f }) 0.5f else 1f
                 val d = dt * slow
                 for (p in ps) {
-                    if (p.boostT > 0f) {
-                        p.boostT = max(0f, p.boostT - d)
-                        p.v += (RaceView.VBOOST - p.v) * 2.5f * d
-                    } else p.v -= p.v * RaceView.DRAG * d
+                    if (p.boostT > 0f) p.boostT = max(0f, p.boostT - d)
+                    p.v = TapMeter.approach(p.v, p.meter.rate(), RaceView.VMAX, p.boostT > 0f, RaceView.VBOOST, d)
                     if (p.finished) p.v = max(p.v, 100f)
                     p.z += p.v * d
                     p.phase += p.v * d * 0.045f
@@ -184,7 +186,7 @@ class DuelView(
                 c.drawText("J${i + 1}", rr.centerX(), rr.centerY() + rad * 0.35f, tp)
                 val wr = whip[i]
                 val wrad = wr.width() / 2
-                val ready = p.charge >= 1f && p.boostT <= 0f
+                val ready = p.charge >= 1f && p.boostT <= 0f && p.whips < RaceView.MAX_WHIPS
                 hp.color = if (ready) Color.rgb(249, 115, 22) else Color.rgb(90, 90, 110)
                 if (ready) {
                     hp.alpha = (180 + 75 * sin(t * 8f)).toInt().coerceIn(0, 255)
@@ -195,8 +197,10 @@ class DuelView(
                 ls.color = Ui.YELLOW
                 val f = if (p.boostT > 0f) p.boostT / RaceView.BOOST_TIME else p.charge
                 c.drawArc(RectF(wr.left - wrad * 0.1f, wr.top - wrad * 0.1f, wr.right + wrad * 0.1f, wr.bottom + wrad * 0.1f), -90f, 360f * f, false, ls)
-                tp.textSize = wrad * 0.36f
-                c.drawText("FUSTA", wr.centerX(), wr.centerY() + wrad * 0.13f, tp)
+                tp.textSize = wrad * 0.34f
+                c.drawText("FUSTA", wr.centerX(), wr.centerY() + wrad * 0.02f, tp)
+                tp.textSize = wrad * 0.24f
+                c.drawText("quedan ${RaceView.MAX_WHIPS - p.whips}", wr.centerX(), wr.centerY() + wrad * 0.4f, tp)
             }
             hp.color = Color.argb(120, 0, 0, 0)
             c.drawCircle(pauseRect.centerX(), pauseRect.centerY(), pauseRect.width() / 2, hp)
@@ -238,13 +242,13 @@ class DuelView(
             val wr = whip[who]
             val wx = wr.centerX(); val wy = wr.centerY(); val wrad = wr.width() * 0.7f
             if ((x - wx) * (x - wx) + (y - wy) * (y - wy) < wrad * wrad) {
-                if (p.charge >= 1f && p.boostT <= 0f) {
-                    p.charge = 0f; p.boostT = RaceView.BOOST_TIME; p.v = min(RaceView.VBOOST, p.v + 70f)
+                if (p.charge >= 1f && p.boostT <= 0f && p.whips < RaceView.MAX_WHIPS) {
+                    p.charge = 0f; p.whips++; p.boostT = RaceView.BOOST_TIME; p.v = min(RaceView.VBOOST, p.v + 70f)
                     sfx.play(sfx.go, 0.7f, rate = 1.3f)
                 }
             } else {
-                if (p.boostT <= 0f) p.v = min(RaceView.VMAX, p.v + RaceView.TAP_BOOST)
-                if (p.charge < 1f) p.charge = min(1f, p.charge + RaceView.CHARGE_PER_TAP)
+                p.meter.tap()
+                if (p.whips < RaceView.MAX_WHIPS && p.charge < 1f) p.charge = min(1f, p.charge + RaceView.CHARGE_PER_TAP)
                 p.pulse = 1f
             }
         }

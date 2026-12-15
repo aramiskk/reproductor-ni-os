@@ -102,6 +102,10 @@ object GameSettings {
     fun bestTime(c: Context, horse: String) = prefs(c).getFloat("best_$horse", 0f)
     fun setBestTime(c: Context, horse: String, v: Float) = prefs(c).edit().putFloat("best_$horse", v).apply()
 
+    /** Recorrido del récord (para el caballo fantasma). */
+    fun ghost(c: Context, horse: String) = prefs(c).getString("ghost_$horse", "") ?: ""
+    fun setGhost(c: Context, horse: String, v: String) = prefs(c).edit().putString("ghost_$horse", v).apply()
+
     /** Récord de Galope sin fin (metros). */
     fun bestRun(c: Context) = prefs(c).getInt("best_run", 0)
     fun setBestRun(c: Context, v: Int) = prefs(c).edit().putInt("best_run", v).apply()

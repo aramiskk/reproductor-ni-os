@@ -133,7 +133,7 @@ object HorseArt {
     // ---------------- De espaldas (durante la carrera) ----------------
 
     /** frame 0..3. whip: 0 sin fusta, 1 brazo arriba, 2 brazo abajo. Tamaño: w x 1.25w */
-    fun rear(cfg: HorseCfg, frame: Int, w: Int, whip: Int = 0): Bitmap {
+    fun rear(cfg: HorseCfg, frame: Int, w: Int, whip: Int = 0, kid: Boolean = false): Bitmap {
         val bmp = Bitmap.createBitmap(w, (w * 1.25f).toInt(), Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.scale(w / 200f, w / 200f)
@@ -178,6 +178,22 @@ object HorseArt {
         // orejas del caballo
         c.drawPath(Path().apply { moveTo(85f, 34f + bob); lineTo(80f, 12f + bob); lineTo(93f, 28f + bob); close() }, fill(dark))
         c.drawPath(Path().apply { moveTo(115f, 34f + bob); lineTo(120f, 12f + bob); lineTo(107f, 28f + bob); close() }, fill(dark))
+        if (kid) {
+            // el Vicho montado (chaqueta oscura, pantalón claro, pelo café)
+            val jacket = Color.rgb(32, 34, 44)
+            oval(c, 73f, 98f + bob, 9f, 9f, Color.rgb(160, 150, 110))
+            oval(c, 127f, 98f + bob, 9f, 9f, Color.rgb(160, 150, 110))
+            oval(c, 70f, 113f + bob, 7f, 7f, Color.WHITE)
+            oval(c, 130f, 113f + bob, 7f, 7f, Color.WHITE)
+            c.drawRoundRect(RectF(62f, 50f + bob, 80f, 76f + bob), 9f, 9f, fill(jacket))
+            c.drawRoundRect(RectF(120f, 50f + bob, 138f, 76f + bob), 9f, 9f, fill(jacket))
+            c.drawRoundRect(RectF(76f, 50f + bob, 124f, 98f + bob), 20f, 20f, fill(jacket))
+            c.drawLine(100f, 54f + bob, 100f, 96f + bob, stroke(Color.rgb(90, 92, 104), 2f))
+            c.drawCircle(83f, 42f + bob, 4.5f, fill(SKIN))
+            c.drawCircle(117f, 42f + bob, 4.5f, fill(SKIN))
+            c.drawCircle(100f, 38f + bob, 17f, fill(Color.rgb(45, 32, 25)))
+            return bmp
+        }
         // jinete: piernas y botas
         oval(c, 73f, 98f + bob, 9f, 9f, Color.WHITE)
         oval(c, 127f, 98f + bob, 9f, 9f, Color.WHITE)
@@ -253,7 +269,7 @@ object HorseArt {
      * Caballo de lado mirando a la derecha. frame 0..3.
      * gallop: patas estiradas y jinete agachado; si no, al paso. Tamaño: w x 0.85w
      */
-    fun side(cfg: HorseCfg, frame: Int, w: Int, armUp: Boolean, gallop: Boolean = false, whip: Boolean = false): Bitmap {
+    fun side(cfg: HorseCfg, frame: Int, w: Int, armUp: Boolean, gallop: Boolean = false, whip: Boolean = false, rider: Boolean = true): Bitmap {
         val bmp = Bitmap.createBitmap(w, (w * 0.85f).toInt(), Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.scale(w / 300f, w / 300f)
@@ -316,6 +332,10 @@ object HorseArt {
         tp.textSize = 24f; tp.typeface = Typeface.DEFAULT_BOLD; tp.textAlign = Paint.Align.CENTER
         c.drawText(cfg.number.toString(), 145f, 128f, tp)
         c.drawRoundRect(RectF(124f, 92f, 166f, 102f), 4f, 4f, fill(Color.rgb(45, 30, 22)))
+        if (!rider) {
+            c.restore()
+            return bmp
+        }
         // jinete
         if (gallop) {
             c.drawLine(146f, 92f, 172f, 100f, stroke(Color.WHITE, 12f))

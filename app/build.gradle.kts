@@ -11,17 +11,18 @@ android {
         applicationId = "cl.aramiskk.micine"
         minSdk = 21
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        val run = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+        versionCode = run
+        versionName = "1.0.$run"
     }
 
     val releaseKey = file("micine.jks")
     signingConfigs {
         create("release") {
             storeFile = file("micine.jks")
-            storePassword = "micine2026"
-            keyAlias = "micine"
-            keyPassword = "micine2026"
+            storePassword = System.getenv("CLAVE_PASS") ?: "micine2026"
+            keyAlias = System.getenv("CLAVE_ALIAS") ?: "micine"
+            keyPassword = System.getenv("CLAVE_PASS") ?: "micine2026"
         }
     }
 

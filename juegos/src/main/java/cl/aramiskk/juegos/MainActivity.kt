@@ -71,6 +71,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(root)
 
         askPermissions()
+        Updater.check(this)
     }
 
     private fun card(emoji: String, title: String, color: Int, onClick: () -> Unit): LinearLayout {

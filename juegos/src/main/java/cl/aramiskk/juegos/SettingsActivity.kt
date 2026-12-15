@@ -62,6 +62,12 @@ class SettingsActivity : AppCompatActivity() {
                     "\nLos dibujos se guardan en: ${Family.drawingsDir.absolutePath}",
             15f, Color.rgb(210, 205, 240)))
 
+        section(col, "Versión")
+        val ver = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        ver.addView(Ui.label(c, "Versión instalada: ${Updater.currentName(c)}   ", 16f, Color.WHITE))
+        ver.addView(Ui.button(c, "Buscar actualización", Ui.YELLOW, Ui.TEXT_DARK, 15f) { Updater.check(c, manual = true) })
+        col.addView(ver)
+
         section(col, "Caballos")
         horsesBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(horsesBox)

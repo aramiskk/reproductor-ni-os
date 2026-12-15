@@ -17,7 +17,7 @@ class RaceAssets(
     /** Resolución interna de la pista (se amplía a pantalla completa). */
     val lw = 480
     val lh = (480f * screenH / screenW).toInt().coerceAtLeast(200)
-    val horizon = (lh * 0.40f)
+    val horizon = lh * (if (mode == GameMode.RUNNER) 0.27f else 0.40f)
 
     val bg: Bitmap = Scenery.background(lw, lh, horizon.toInt())
     val stand = Scenery.grandstand((screenW * 0.6f).toInt().coerceAtLeast(120))
@@ -31,7 +31,8 @@ class RaceAssets(
     /** De espaldas: [caballo][cuadro], y con fusta. */
     val rear: Array<Array<Bitmap>> = if (behind) Array(horses.size) { i -> Array(4) { f -> HorseArt.rear(horses[i], f, ow) } } else emptyArray()
     val rearWhip: Array<Array<Bitmap>> = if (behind) Array(horses.size) { i -> Array(4) { f -> HorseArt.rear(horses[i], f, ow, 1 + f % 2) } } else emptyArray()
-    val playerRear: Array<Bitmap> = if (behind) Array(4) { f -> HorseArt.rear(horses[playerIdx], f, pw) } else emptyArray()
+    private val kid = mode == GameMode.RUNNER
+    val playerRear: Array<Bitmap> = if (behind) Array(4) { f -> HorseArt.rear(horses[playerIdx], f, pw, 0, kid) } else emptyArray()
     val playerWhip: Array<Bitmap> = if (behind) Array(4) { f -> HorseArt.rear(horses[playerIdx], f, pw, 1 + f % 2) } else emptyArray()
 
     /** De lado galopando (llegada y duelo). */
@@ -40,8 +41,8 @@ class RaceAssets(
     val sideWhip: Array<Array<Bitmap>> = if (mode == GameMode.DUEL) Array(horses.size) { i -> Array(4) { f -> HorseArt.side(horses[i], f, sideW, false, gallop = true, whip = f % 2 == 0) } } else emptyArray()
 
     /** De frente en las gateras. */
-    val front: Array<Bitmap> = if (mode == GameMode.CLASSIC || mode == GameMode.OBSTACLES) {
-        val fw = (screenW * 0.8f / horses.size * 0.8f).toInt().coerceAtLeast(40)
+    val front: Array<Bitmap> = if (mode == GameMode.CLASSIC || mode == GameMode.OBSTACLES || mode == GameMode.TIME_TRIAL) {
+        val fw = minOf(screenW * 0.8f / maxOf(horses.size, 6) * 0.8f, screenW * 0.16f).toInt().coerceAtLeast(40)
         Array(horses.size) { i -> HorseArt.front(horses[i], fw) }
     } else emptyArray()
 
@@ -54,6 +55,10 @@ class RaceAssets(
         Scenery.distancePole((screenW * 0.025f).toInt().coerceAtLeast(10), Color.rgb(37, 99, 235)),
         Scenery.distancePole((screenW * 0.025f).toInt().coerceAtLeast(10), Color.rgb(22, 163, 74))
     )
+
+    /** Historia del Galope sin fin: caballo sin jinete (de lado). */
+    val storyGallop: Array<Bitmap> = if (kid) Array(4) { f -> HorseArt.side(horses[playerIdx], f, sideW, false, gallop = true, rider = false) } else emptyArray()
+    val storyStand: Bitmap? = if (kid) HorseArt.side(horses[playerIdx], 0, sideW, false, gallop = false, rider = false) else null
 
     val hurdle: Bitmap? = if (mode == GameMode.OBSTACLES) Scenery.hurdle((screenW * 0.9f).toInt()) else null
     val bale: Bitmap? = if (mode == GameMode.RUNNER) Scenery.bale((screenW * 0.2f).toInt()) else null
